@@ -3,6 +3,32 @@
 Dated decisions with the alternative rejected and why. Entries marked "recorded" were
 carried out of code comments on 2026-09-04; the decision itself is older.
 
+## 2026-12-07: Marketplace metadata, README markers, and no ignored HACS checks
+
+The manifest lists `categories: ["weather_alerts"]` and `connectivity: ["network",
+"serial"]` (developer blog 2026-10-20, "integration-categories", and 2026-12-03,
+"marketplace-connectivity"). The categories guide puts a weather station in Weather &
+alerts on its own and keeps Forecasts for services that forecast. `serial` covers a console
+on a USB or RS-232 logger. `network` covers a console behind a remote serial bridge, which
+the setup reaches through a serial URL such as `socket://` or `rfc2217://`; core's `dsmr`,
+whose serial port selector takes the same kind of URL, lists the same pair.
+
+The README wraps its badges and its install section in the
+`<!-- ha-marketplace:exclude-start -->` and `<!-- ha-marketplace:exclude-end -->` markers,
+so the Marketplace page leaves them out (developer blog 2026-11-25,
+"leave-readme-sections-out-of-the-marketplace"). The install section now gives the
+Marketplace path with the `marketplace_repository` My link and drops the HACS steps: from
+Home Assistant 2026.11 the Marketplace replaces HACS and Home Assistant blocks the HACS
+custom integration, and this integration needs 2026.12.0.
+
+The HACS action no longer ignores `license` on branches other than `main`. The catalog
+accepts no ignored checks, `license` is not among the checks the docs allow to skip, and the
+check reads the license GitHub reports for the repository, which does not depend on the
+branch that runs it. `brand/icon.png` is already in place, so the action runs every check.
+
+Rejected: adding `esphome` for serialx's `esphome://` serial proxy, which this integration
+neither documents nor tests.
+
 ## 2026-12-07: Which failed polls count as unreachable
 
 Core 2026.12 adds `UpdateFailedUnreachable`, a subclass of `UpdateFailed` that the

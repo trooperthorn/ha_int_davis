@@ -1,8 +1,10 @@
 # Davis Vantage Weather
 
+<!-- ha-marketplace:exclude-start -->
 [![GitHub Release](https://img.shields.io/github/v/release/trooperthorn/ha_int_davis?style=for-the-badge)](https://github.com/trooperthorn/ha_int_davis/releases)
 [![GitHub Activity](https://img.shields.io/github/commit-activity/m/trooperthorn/ha_int_davis?style=for-the-badge)](https://github.com/trooperthorn/ha_int_davis/commits/main)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-orange.svg?style=for-the-badge)](https://github.com/hacs/integration)
+<!-- ha-marketplace:exclude-end -->
 
 A feature-rich Home Assistant custom integration for Davis Vantage weather stations over a direct USB/serial connection, with advanced weather view support, LOOP2 protocol integration, and granular wind rose directions.
 
@@ -47,15 +49,18 @@ Home Assistant 2026.12.0 or newer is required. Ensure your Davis console is runn
 
 ---
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
-### Via HACS (Recommended)
-1. Open **HACS** in your Home Assistant instance.
-2. Click **Integrations**, then click the three dots in the top right corner and select **Custom repositories**.
-3. Add `https://github.com/trooperthorn/ha_int_davis` with category **Integration**.
-4. Search for **Davis Vantage**, download, and restart Home Assistant.
+### Marketplace
+
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=trooperthorn&repository=ha_int_davis&category=integration)
+
+1. Open the link above. The Marketplace (**Settings > Marketplace**) offers to add this repository as a custom repository, which needs a GitHub connection.
+2. Install **RS232 - Davis Vantage**. A first install loads without a restart; an update asks for one.
 
 ---
+<!-- ha-marketplace:exclude-end -->
 
 ## Setup & Configuration
 
