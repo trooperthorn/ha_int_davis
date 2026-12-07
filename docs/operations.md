@@ -63,11 +63,19 @@ blueprint description names.
 The gate is the same on a workstation and in CI: `ruff check custom_components/davis_vantage
 tests scripts`, `mypy --python-version 3.14 custom_components/davis_vantage/`,
 `pytest tests/ -v`, then `python scripts/build_release_artifacts.py --validate-only`.
-Pins live in `requirements_test.txt`; the harness pin (0.13.363) itself pins core
-2026.9.0, and the CI job asserts the installed core and serialx versions. The harness
-imports `fcntl`, so on Windows the suite runs under WSL. Neither `pyvantagepro` nor
-`pyserial` are dependencies any more (see `decisions.md`); the integration's serial
-protocol is implemented directly against `serialx` in `protocol.py`.
+Pins live in `requirements_test.txt`. The harness is `pytest-homeassistant`, published
+from `home-assistant/core` with the same version number as the core release it pins, so
+the harness pin (2026.12.0) is also the core the suite runs on. The CI job asserts the
+installed core and serialx versions, and fails on Python older than 3.14.2, the floor
+core 2026.12 requires (`REQUIRED_PYTHON_VER` in `homeassistant/const.py`). `pytest.ini`
+carries the settings the harness README asks for, including `-p no:respx`, which keeps
+the respx pytest plugin from importing httpx before core installs its alias. The `usb`
+integration, a manifest dependency, imports `hassio` and with it `aiohasupervisor`, which
+the `homeassistant` package does not install, so `requirements_test.txt` pins it at core's
+constraint next to `aiousbwatcher` and `serialx`. The harness imports core's `runner`,
+which imports `fcntl`, so on Windows the suite runs under WSL.
+Neither `pyvantagepro` nor `pyserial` are dependencies any more (see `decisions.md`); the
+integration's serial protocol is implemented directly against `serialx` in `protocol.py`.
 
 ## Release path
 

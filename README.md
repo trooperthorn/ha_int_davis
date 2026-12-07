@@ -35,7 +35,7 @@ A feature-rich Home Assistant custom integration for Davis Vantage weather stati
 
 ## Prerequisites
 
-Home Assistant 2026.8.3 or newer is required. Ensure your Davis console is running compatible firmware:
+Home Assistant 2026.12.0 or newer is required. Ensure your Davis console is running compatible firmware:
 
 * **Davis Console 3.15 and newer** recommended for full feature support.
 
@@ -81,9 +81,9 @@ Each config entry owns one serialized transport worker. Polling, wake-up, action
 
 This integration talks to the console directly over [`serialx`](https://github.com/puddly/serialx); it does not depend on any third-party Davis protocol library. Earlier releases used a private fork of `pyvantagepro` (which itself required `pyserial`); that dependency has been removed entirely, along with the IP/network (WeatherLink raw-TCP) transport it required for its own reasons. Serial/USB is now the only connection path.
 
-Every command in the Davis Serial Communication Reference Manual (Rev 2.6.1) that this integration uses — `LOOP`/`LPS` (LOOP2), `HILOWS`, `GETTIME`/`SETTIME`, `DMPAFT` archive downloads, `EEBRD`/`EEBWR`, `BAR=`, `TEST`, `WRD`, `RXTEST`, `RECEIVERS`, `CALED`/`CALFIX`, and more — is implemented and unit-tested against that manual, and the console/wind/temperature/rain/solar reporting path has been verified end to end against real Vantage Pro2 hardware, including a full disconnect-and-reconnect cycle. Two real discrepancies between the manual and actual console behavior were found and corrected in the process (documented in [`docs/decisions.md`](docs/decisions.md)); anywhere this integration's behavior had to diverge from the manual's literal text to match real hardware, that divergence is recorded there with the evidence.
+Every command in the Davis Serial Communication Reference Manual (Rev 2.6.1) that this integration uses is implemented and unit-tested against that manual: `LOOP`/`LPS` (LOOP2), `HILOWS`, `GETTIME`/`SETTIME`, `DMPAFT` archive downloads, `EEBRD`/`EEBWR`, `BAR=`, `TEST`, `WRD`, `RXTEST`, `RECEIVERS`, `CALED`/`CALFIX`, and more. The console/wind/temperature/rain/solar reporting path has been verified end to end against real Vantage Pro2 hardware, including a full disconnect-and-reconnect cycle. Two real discrepancies between the manual and actual console behavior were found and corrected in the process (documented in [`docs/decisions.md`](docs/decisions.md)); anywhere this integration's behavior had to diverge from the manual's literal text to match real hardware, that divergence is recorded there with the evidence.
 
-A field the console has no data for (a sensor that isn't fitted, a station that hasn't synced since a reboot, or one that has lost contact) is reported as unavailable, not as a fake or out-of-range reading. A small number of items remain on extended deferral pending longer-term production testing and verification of the data (`SETPER`'s archive-clearing behavior against real hardware, and additional HILOWS Month/Year sensor entities); see [`docs/backlog.md`](docs/backlog.md) for what remains open and why. A guided calibration workflow for `CALED`/`CALFIX` was considered and rejected outright, not deferred — see [`docs/decisions.md`](docs/decisions.md) for why.
+A field the console has no data for (a sensor that isn't fitted, a station that hasn't synced since a reboot, or one that has lost contact) is reported as unavailable, not as a fake or out-of-range reading. A small number of items remain on extended deferral pending longer-term production testing and verification of the data (`SETPER`'s archive-clearing behavior against real hardware, and additional HILOWS Month/Year sensor entities); see [`docs/backlog.md`](docs/backlog.md) for what remains open and why. A guided calibration workflow for `CALED`/`CALFIX` was considered and rejected outright, not deferred; see [`docs/decisions.md`](docs/decisions.md) for why.
 
 ---
 
@@ -120,7 +120,7 @@ A field the console has no data for (a sensor that isn't fitted, a station that 
 * **`davis_vantage.rxtest`**: Moves the console off its "Receiving From..." screen and clears the `RXCHECK` CRC-error count.
 * **`davis_vantage.get_receivers`**: Reads the bitmap of transmitter station IDs the console can currently hear.
 * **`davis_vantage.get_eeprom`** / **`davis_vantage.set_eeprom`**: Advanced/expert use. Read or write raw console EEPROM bytes; factory calibration fields and command-managed settings (`BAR=`, `SETPER`) are blocked on write.
-* **`davis_vantage.get_calibrated_values`** / **`davis_vantage.set_calibrated_values`**: Advanced/expert use only, raw calibration data. See [Console Communication](#console-communication) and [`docs/decisions.md`](docs/decisions.md) before using `set_calibrated_values` — it is easy to get wrong.
+* **`davis_vantage.get_calibrated_values`** / **`davis_vantage.set_calibrated_values`**: Advanced/expert use only, raw calibration data. See [Console Communication](#console-communication) and [`docs/decisions.md`](docs/decisions.md) before using `set_calibrated_values`: it is easy to get wrong.
 
 When more than one Davis entry exists, pass its `entry_id` to an action so the request is routed to that entry's transport owner.
 

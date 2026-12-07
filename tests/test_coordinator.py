@@ -2,7 +2,7 @@
 
 Unlike test_client.py/test_utils.py/test_sensor.py (pure logic, no hass
 needed), these exercise the coordinator against a real Home Assistant
-instance via pytest-homeassistant-custom-component, since the behavior
+instance via pytest-homeassistant, since the behavior
 under test - UpdateFailed propagation and issue_registry state - only
 means something in that context.
 """
@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import UpdateFailed
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.davis_vantage.const import DOMAIN
 from custom_components.davis_vantage.coordinator import (

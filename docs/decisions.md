@@ -3,6 +3,27 @@
 Dated decisions with the alternative rejected and why. Entries marked "recorded" were
 carried out of code comments on 2026-09-04; the decision itself is older.
 
+## 2026-12-07: Minimum Home Assistant is 2026.12.0, tests run on pytest-homeassistant
+
+Core publishes its own test harness, `pytest-homeassistant`, from
+`packages/pytest-homeassistant` with the same version number as the core release it pins.
+Its README says not to install it next to `pytest-homeassistant-custom-component`, which
+supplies overlapping fixtures, and the community pin here (0.13.375) held the suite on core
+2026.10.4. `requirements_test.txt` now pins `pytest-homeassistant==2026.12.0`, so the suite
+runs on core 2026.12.0. Tests import `MockConfigEntry` from `pytest_homeassistant.common`,
+and `conftest.py` no longer loads a plugin or wraps `enable_custom_integrations`: the
+harness registers itself as a pytest plugin, and its `hass` fixture enables custom
+integrations by default. `pytest.ini` takes the settings the harness README asks for.
+`aiohasupervisor` joins the test pins at core's constraint (0.11.0): the `usb` dependency
+imports `hassio`, which needs it, and the `homeassistant` package does not install it. CI
+fails unless the installed core is 2026.12.0 and Python is at least 3.14.2, the floor in
+core's `REQUIRED_PYTHON_VER`, and `hacs.json` and the README follow the tested core.
+Dependabot groups `homeassistant` with `pytest-homeassistant`, because the harness pins its
+core exactly and a lone bump of either cannot install. The Security workflow pins bandit
+1.9.4, because 1.8.6 fails on every file under Python 3.14 and still exits 0, so it scanned
+nothing. Rejected: keeping the community harness at 0.13.375, which installs core
+2026.10.4, so the suite could not test the new floor.
+
 ## 2026-10-08: Minimum Home Assistant is 2026.10.0, schemas use probatio
 
 Core 2026.10 types flow, service and websocket schemas as probatio, so the voluptuous
@@ -77,7 +98,7 @@ serial, not to build compatibility code for a mode being deliberately deleted.
   `_read_exactly()`, which loops and accumulates across calls until it has the requested
   size or the overall timeout budget is spent. The first version of this fix set a short
   fixed 0.05s timeout on every poll, which was itself wrong and truncated large reads like
-  `HILOWS`'s 438 bytes — see the "resolved" HILOWS entry below for the full story and the
+  `HILOWS`'s 438 bytes; see the "resolved" HILOWS entry below for the full story and the
   actual fix (recompute the per-call timeout from the remaining budget, not a fixed short
   interval). Both LOOP1/LOOP2 and HILOWS are now confirmed reliable on real hardware.
 - **Double-layer rain-rate/rain-total scaling (already correct numerically, now
@@ -111,7 +132,7 @@ serial, not to build compatibility code for a mode being deliberately deleted.
   is present in the data dict and reachable through `get_raw_data()`/diagnostics for
   advanced use. Initially thought to be untestable because the console appeared to
   truncate its `HILOWS` response; that turned out to be a bug in this integration's own
-  read-timeout handling, not the console — see the "resolved" HILOWS entry below. Now
+  read-timeout handling, not the console; see the "resolved" HILOWS entry below. Now
   confirmed against a real captured frame: decodes to 319 keys with plausible values
   (e.g. `DewLoDay`/`DewHiDay` matching a normal dew point range for the day's conditions).
 
@@ -142,8 +163,8 @@ first and (where the command changes persistent state) restored afterward.
   *uncalibrated raw* values; they are not interchangeable despite sharing a byte layout.
   Writing `CALED`'s output straight back through `CALFIX` (intended as a no-op
   connectivity test) instead overwrote the console's live current-value slot for Extra
-  Temperature Station 1 — a channel with no physical sensor connected, previously reporting
-  the "no data" sentinel (raw byte 255, decoded 165 per the LOOP1 `+90°F` offset format) —
+  Temperature Station 1 (a channel with no physical sensor connected, previously reporting
+  the "no data" sentinel: raw byte 255, decoded 165 per the LOOP1 `+90°F` offset format)
   with a bogus, persistent value (raw byte 180, decoded 90, i.e. an apparent 0°F reading).
   This was confirmed to be a lasting change, not a transient artifact: the value stayed
   fixed across repeated reads rather than reverting or fluctuating. All 6 other extra
@@ -167,7 +188,7 @@ first and (where the command changes persistent state) restored afterward.
 
 Sean's station does not have a UV sensor (also no soil or extra-temperature probes;
 it does have Solar Radiation). The very first LOOP1 capture in this session read
-`UV: 25.5`, which is exactly `255 / 10` — the manual's own dash/sentinel byte for this
+`UV: 25.5`, which is exactly `255 / 10`: the manual's own dash/sentinel byte for this
 field, divided by ten like every other reading, with no check for the sentinel. LOOP1,
 LOOP2, and the archive record's "Average UV" field all had the same unconditional
 `self["UV"] = self["UV"] / 10`, unlike `DewPoint`/`HeatIndex`/`WindChill`/`THSWIndex` in
@@ -190,8 +211,8 @@ confirm no further bytes ever arrived. `RXCHECK` diagnostics showed no growth in
 `crc_errors` across a failed attempt, ruling out a console-detected line error. A
 baud-rate hypothesis (`BAUD 9600`, testing whether 19200 was a UART timing margin issue on
 this cable/converter) was started but abandoned immediately after an ambiguous response,
-since a wrong guess there risked losing serial communication with the console entirely —
-confirmed the console still answered normally at 19200 before moving on.
+since a wrong guess there risked losing serial communication with the console entirely.
+The console was confirmed to still answer normally at 19200 before moving on.
 
 The actual cause was found by testing a differential: `pyserial`'s own blocking
 `read(438)` call on the same port, same console, captured the complete, CRC-valid 438-byte
@@ -217,7 +238,7 @@ attempts with a fully plausible, CRC-valid, completely decoded 319-key result (m
 LOOP1's simultaneous readings), and LOOP1/LOOP2 continue to decode correctly. The
 HILOWS-based sensors added in this rewrite should now populate normally. This episode is
 a reminder that the fix recorded earlier in this file for LOOP/HILOWS short reads was
-itself incomplete — it happened to work for a 99-byte packet by accident of timing, not
+itself incomplete: it happened to work for a 99-byte packet by accident of timing, not
 because the design was correct, and only testing the actual failure case (a larger
 transfer) surfaced that.
 
@@ -228,14 +249,14 @@ awaiting its first packet from the remote ISS, this was used to test what LOOP1/
 report with no live station data. It turned up far more than the earlier `UV` bug: the
 console reported the manual's documented (and some undocumented) dash values for `TempIn`,
 `TempOut`, `HumIn`, `HumOut`, `WindSpeed`, `WindSpeed10Min` (LOOP1), `WindDir`, `SolarRad`,
-`RainRate`, and `StormStartDate`, and **none of them were being converted to "no data"** —
+`RainRate`, and `StormStartDate`, and **none of them were being converted to "no data"**;
 they were flowing straight through as fake real-looking values: `TempIn`/`TempOut` at
 `3276.7` (raw sentinel 32767 divided by 10, never checked), `HumIn`/`HumOut` at `255`
 (percent), `SolarRad` at `32767`, `RainRate` at `65535`, and `StormStartDate` decoding to
-the nonsensical `"2127-15-31"` (the all-ones 0xFFFF sentinel decodes to month=15, day=31 —
+the nonsensical `"2127-15-31"` (the all-ones 0xFFFF sentinel decodes to month=15, day=31,
 both nonzero, so the existing `month == 0 or day == 0` check never caught it).
 `WindSpeed`/`WindSpeed10Min` read `255` even though the manual states a dashed wind speed
-is "forced to 0" by the console — real hardware with no ISS data at all contradicted that,
+is "forced to 0" by the console, but real hardware with no ISS data at all contradicted that,
 so this integration reports unavailable rather than guessing which is true, per the
 project's own "unavailable beats wrong" convention.
 
@@ -246,7 +267,7 @@ Fixed with a set of shared `unpack_*` helpers in `protocol.py` (`unpack_temp`,
 instead of only checking for zero. `client.py`'s downstream calculations
 (`calc_heat_index`, `calc_dew_point`, `calc_wind_chill`, `calc_feels_like`,
 `correct_rain_values`, the `IsRaining` derivation) already guarded with `is not None`
-checks before this fix landed, meaning they were built anticipating exactly this — the
+checks before this fix landed, meaning they were built anticipating exactly this; the
 gap was that `protocol.py` never actually delivered `None` for these fields. Verified
 against the live rebooted console: every affected field now reads `None` in both LOOP1
 and LOOP2, while `BarTrend` was confirmed to already degrade gracefully downstream
@@ -262,13 +283,13 @@ Sean does not have soil, extra-temperature, or UV sensors (he does have Solar Ra
 The HILOWS-derived Day Hi/Low sensor entities added in this rewrite for extra-temperature,
 soil-temperature, leaf-temperature, extra-humidity, soil-moisture, and leaf-wetness
 channels (`sensor.py`, the `entity_registry_enabled_default=False` entries built in the
-per-sensor loops) were already disabled by default before this question was asked — this
+per-sensor loops) were already disabled by default before this question was asked; this
 was part of the original scope, not something that needed fixing.
 
 This does not address the `CALFIX` finding recorded above, because the two are unrelated:
 `CALFIX` corrupted a live current-value slot for "Extra Temperature Station 1"
 (`ExtraTemps01` in the raw LOOP1 data), and this integration has never created a Home
-Assistant entity for that raw field at all — only the separate HILOWS-derived Day Hi/Low
+Assistant entity for that raw field at all. Only the separate HILOWS-derived Day Hi/Low
 keys (`ExtraTemp{idx}{bound}`, sourced from the `HILOWS` response, not LOOP1) have
 entities, and those are unaffected. There is nothing to disable to mitigate the `CALFIX`
 finding because nothing was ever enabled for that field; the zero-impact conclusion in the
@@ -281,9 +302,9 @@ rather than an EEPROM write (an EEPROM calibration constant would go through `EE
 instead), so the affected value should live in the console's volatile current-reading
 memory, not persistent storage. A power cycle should not affect archive records,
 calibration offsets, or the yearly rain/ET totals confirmed correct earlier in this
-session — none of that data path was touched by the `CALFIX` test.
+session; none of that data path was touched by the `CALFIX` test.
 
-## 2026-09-04: rejected — no guided config-flow/UI workflow for CALED/CALFIX calibration
+## 2026-09-04: rejected, no guided config-flow/UI workflow for CALED/CALFIX calibration
 
 Considered building a guided workflow around the manual's Common Task 1 (`EEBRD` current
 offsets → `CALED` current calibrated values → subtract to recover raw values → `EEBWR` new
@@ -296,7 +317,7 @@ read the manual's own distinction between calibrated and raw values. A guided UI
 the barrier to running that same sequence, which is exactly the accuracy risk this
 integration should not invite for a workflow this easy to get subtly wrong. The raw
 `get_calibrated_values`/`set_calibrated_values` services stay as they are: unpolished and
-manual, which is the point. This is a closed decision, not a deferral — it does not belong
+manual, which is the point. This is a closed decision, not a deferral: it does not belong
 in docs/backlog.md as something to revisit.
 
 **Full command parity added.** `TEST`, `WRD` (station type), `RXTEST`, `RECEIVERS`,
@@ -308,7 +329,7 @@ implemented end to end: `protocol.py` command methods, `client.py` facade method
 `3.88`), `RXCHECK`/`diagnostics` (returned real packet counters), `RECEIVERS` (returned
 `1`), `GETTIME`, `get_rain_collector` (`EEBRD`), and `CALED` (returned a real 43-byte
 calibration block). `RXTEST`, `SETTIME`, `PUTRAIN`, `PUTET`, and `CALFIX` were verified in
-a later pass the same day — see "remaining write commands tested against real hardware"
+a later pass the same day; see "remaining write commands tested against real hardware"
 below for the two real bugs that testing found and fixed, and the `CALFIX` caveat.
 `SETPER` and the `BAUD`/console-reprogramming path were deliberately not tested: `SETPER`
 irreversibly clears archive memory, and a `BAUD` test on 2026-09-04 was aborted after an

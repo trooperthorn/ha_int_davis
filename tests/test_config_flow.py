@@ -5,7 +5,7 @@ from unittest.mock import patch
 import pytest
 from homeassistant.config_entries import SOURCE_RECONFIGURE
 from homeassistant.helpers.selector import SerialPortSelector
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.davis_vantage.const import (
     CONF_USE_LOOP2,
