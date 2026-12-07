@@ -1,5 +1,6 @@
-pytest-homeassistant-custom-component==0.13.375
+pytest-homeassistant==2026.12.0
 mypy==2.4.1
 ruff==0.17.6
 serialx==1.15.1
 aiousbwatcher==1.1.2
+aiohasupervisor==0.11.0
