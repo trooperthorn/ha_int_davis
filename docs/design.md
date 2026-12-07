@@ -88,6 +88,19 @@ retries and parsing. The client catches its own errors and returns a dict with
 would count as a successful update forever, with stale entities, no repair issue, and
 nothing to tell the user.
 
+A failed poll is reported as unreachable (`UpdateFailedUnreachable`) when the console or
+its link never answered: the fifteen-second timeout expired, opening, reading or writing
+the port or a serial bridge raised `OSError` (which covers socket errors and
+`TimeoutError`), or the console never acknowledged the wake-up (`DavisNoDeviceError`). The
+client keeps that exception as `last_exception` next to `LastError` and logs it at debug
+level, and Home Assistant logs the outage once at info level and once more when polling
+recovers. A console that answered with a wrong acknowledgement, a CRC failure, or a
+malformed or unparseable frame stays a plain `UpdateFailed` and is logged at error level,
+because the link works and the fault needs a look. Either way the repair issue opens after
+`CONNECTION_ISSUE_THRESHOLD` failures in a row. When nothing answers at all, the wake-up
+retries (three tries of two ten-second reads) outlast the poll timeout, so an offline
+console usually surfaces as the timeout rather than as `DavisNoDeviceError`.
+
 ## Entities
 
 Every platform sets `PARALLEL_UPDATES = 0` because entities only read the coordinator's

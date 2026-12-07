@@ -8,9 +8,13 @@ from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import (
+    DataUpdateCoordinator,
+    UpdateFailed,
+    UpdateFailedUnreachable,
+)
 
-from .client import DavisVantageClient
+from .client import UNREACHABLE_ERRORS, DavisVantageClient
 from .const import DOMAIN
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
@@ -67,15 +71,19 @@ class DavisVantageDataUpdateCoordinator(DataUpdateCoordinator):
 
                 # The client reports LastError instead of raising; without this an unreachable console counts as success.
                 if data.get("LastError"):
+                    cause = self.client.last_exception
+                    if isinstance(cause, UNREACHABLE_ERRORS):
+                        raise UpdateFailedUnreachable(data["LastError"]) from cause
                     raise UpdateFailed(data["LastError"])
 
                 self._on_update_success()
                 return data
 
         except TimeoutError as exception:
-            _LOGGER.warning("Davis station is unresponsive - timing out to protect HA startup.")
             self._on_update_failure()
-            raise UpdateFailed("Timeout: Davis station took too long to respond") from exception
+            raise UpdateFailedUnreachable(
+                "Timeout: Davis station took too long to respond"
+            ) from exception
         except UpdateFailed:
             self._on_update_failure()
             raise

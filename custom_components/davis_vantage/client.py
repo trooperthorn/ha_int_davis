@@ -31,6 +31,7 @@ from .const import (
 from .protocol import (
     DataParser,
     DavisBadAckError,
+    DavisNoDeviceError,
     DavisProtocolClient,
     HighLowParserRevB,
     LoopData2Parser,
@@ -51,6 +52,9 @@ from .utils import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+# The console or its link never answered, as opposed to answering with a bad reply.
+UNREACHABLE_ERRORS: tuple[type[Exception], ...] = (OSError, DavisNoDeviceError)
 
 
 class DavisSerialXLink:
@@ -205,6 +209,7 @@ class DavisVantageClient:
         self._failure_streak = 0
         self._reconnect_count = 0
         self._last_close_result: str | None = None
+        self._last_exception: Exception | None = None
 
     def _should_close_after_transaction(self) -> bool:
         """Serial-only: release the port unless a persistent connection was requested."""
@@ -265,6 +270,11 @@ class DavisVantageClient:
             "in_flight_or_queued": len(self._pending_io),
             "last_close_result": self._last_close_result,
         }
+
+    @property
+    def last_exception(self) -> Exception | None:
+        """Return the exception behind the last poll's LastError, if one was raised."""
+        return self._last_exception
 
     @property
     def latitude(self) -> float:
@@ -430,9 +440,15 @@ class DavisVantageClient:
             else:
                 data["LastError"] = "Couldn't acquire data, no data received"
             data["LastReadoutDuration"] = self._last_readout_duration
+            self._last_exception = None
 
         except Exception as e:
-            _LOGGER.error("Couldn't acquire data from %s: %s", self.get_link(), e)
+            self._last_exception = e
+            if isinstance(e, UNREACHABLE_ERRORS):
+                # The coordinator logs an unreachable console once, not on every poll.
+                _LOGGER.debug("Couldn't acquire data from %s: %s", self.get_link(), e)
+            else:
+                _LOGGER.error("Couldn't acquire data from %s: %s", self.get_link(), e)
             data["LastError"] = f"Couldn't acquire data on {self.get_link()}: {e}"
 
         if data["LastError"]:

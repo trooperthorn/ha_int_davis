@@ -5,9 +5,11 @@ dash-value masking, archive/LOOP2 wind-info population) and LoopData2Parser
 directly, without touching any serial I/O.
 """
 import asyncio
+import logging
 import struct
 import threading
 import time
+from types import SimpleNamespace
 from unittest.mock import MagicMock, call, patch
 
 import pytest
@@ -25,7 +27,11 @@ from custom_components.davis_vantage.const import (
     RAIN_COLLECTOR_METRIC,
     RAIN_COLLECTOR_METRIC_0_1,
 )
-from custom_components.davis_vantage.protocol import DavisBadAckError
+from custom_components.davis_vantage.protocol import (
+    DavisBadAckError,
+    DavisBadCRCError,
+    DavisNoDeviceError,
+)
 
 
 class _FakeProtocolClient:
@@ -571,4 +577,66 @@ class TestTransportOwnershipDuringCancellation:
         assert diagnostics["state"] == CONNECTION_CONNECTED
         assert diagnostics["reconnect_count"] == 1
         assert diagnostics["failure_streak"] == 0
+        assert await client.async_close() is True
+
+
+def make_polling_client() -> DavisVantageClient:
+    # async_get_current_data() stamps LastErrorTime in the Home Assistant time zone.
+    return make_client(hass=SimpleNamespace(config=SimpleNamespace(time_zone="UTC")))
+
+
+class TestCurrentDataFailures:
+    @pytest.mark.parametrize(
+        ("error", "level"),
+        [
+            pytest.param(
+                FileNotFoundError(2, "No such file or directory"), logging.DEBUG, id="port-missing"
+            ),
+            pytest.param(
+                DavisNoDeviceError("Console did not acknowledge the wake-up byte"),
+                logging.DEBUG,
+                id="no-wake-ack",
+            ),
+            pytest.param(
+                DavisBadCRCError("Invalid CRC in LOOP1 packet"), logging.ERROR, id="bad-crc"
+            ),
+        ],
+    )
+    async def test_failed_poll_keeps_the_exception_and_logs_by_reachability(
+        self, caplog, error, level
+    ):
+        # The coordinator logs an unreachable console once, so the client only
+        # logs it at debug level; a console that answered badly stays an error.
+        client = make_polling_client()
+
+        def fail():
+            raise error
+
+        client.get_current_data = fail  # type: ignore[method-assign]
+        with caplog.at_level(logging.DEBUG, logger="custom_components.davis_vantage.client"):
+            data = await client.async_get_current_data()
+
+        assert data["LastError"].endswith(str(error))
+        assert client.last_exception is error
+        logged = [r for r in caplog.records if r.getMessage().startswith("Couldn't acquire data")]
+        assert [r.levelno for r in logged] == [level]
+        assert await client.async_close() is True
+
+    async def test_a_poll_that_does_not_raise_clears_the_kept_exception(self):
+        client = make_polling_client()
+        outcomes: list[Exception | None] = [OSError("USB logger removed"), None]
+
+        def poll():
+            if error := outcomes.pop(0):
+                raise error
+            return None, None, None
+
+        client.get_current_data = poll  # type: ignore[method-assign]
+        await client.async_get_current_data()
+        assert isinstance(client.last_exception, OSError)
+
+        data = await client.async_get_current_data()
+
+        assert data["LastError"] == "Couldn't acquire data, no data received"
+        assert client.last_exception is None
         assert await client.async_close() is True

@@ -3,6 +3,32 @@
 Dated decisions with the alternative rejected and why. Entries marked "recorded" were
 carried out of code comments on 2026-09-04; the decision itself is older.
 
+## 2026-12-07: Which failed polls count as unreachable
+
+Core 2026.12 adds `UpdateFailedUnreachable`, a subclass of `UpdateFailed` that the
+coordinator logs once at info level instead of at error level (developer blog 2026-11-13,
+"update-failed-unreachable"; core `homeassistant/helpers/update_coordinator.py`). The
+coordinator raises it when the console or its link never answered: the fifteen-second poll
+timeout, an `OSError` from opening, reading or writing the port or a serial bridge (adapter
+missing or unplugged, permission denied, port busy, bridge connection refused or dropped,
+write timeout), and `DavisNoDeviceError` after the wake-up retries. `DavisNoDeviceError`
+also covers bytes that are not the wake-up reply, such as line noise; it counts as
+unreachable because the console itself never acknowledged. Everything else stays
+`UpdateFailed` at error level, because the console answered or the fault is on this side,
+and either needs a look: a wrong acknowledgement, a CRC failure, a malformed or unparseable
+frame, an unsupported packet revision, a serialx configuration error such as an unknown URL
+scheme, and a poll during shutdown. serialx has no TLS transport, so no certificate failure
+can reach this path.
+
+The client keeps the exception behind `LastError` as `last_exception` and logs unreachable
+failures at debug level, and the coordinator no longer logs its own warning on every
+timeout. The Silver rule log-when-unavailable asks for one message when the device goes and
+one when it comes back, and the coordinator now writes both. The repair issue after three
+failed polls is unchanged.
+
+Rejected: treating every failed poll as unreachable, which would hide a console that
+answers with corrupt data behind an info-level message.
+
 ## 2026-12-07: Minimum Home Assistant is 2026.12.0, tests run on pytest-homeassistant
 
 Core publishes its own test harness, `pytest-homeassistant`, from
