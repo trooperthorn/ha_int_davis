@@ -3,6 +3,40 @@
 Dated decisions with the alternative rejected and why. Entries marked "recorded" were
 carried out of code comments on 2026-09-04; the decision itself is older.
 
+## 2026-12-07: Licensed under GPL-3.0-only
+
+Sean decided to license the project under the GNU GPL version 3 only. `protocol.py` is
+derived from PyVantagePro, which is licensed under the GNU GPL version 3 with no "or any
+later version" grant: its COPYING file is the GPL-3.0 text, `setup.py` declares "GNU GPL
+v3" with the "GPLv3" classifier, and its module headers say "GNU GPL v3". The 2026-09-04
+rewrite kept PyVantagePro's class names, CRC table, retry decorator, LOOP, HILOWS and
+archive layouts, date packing, and console command sequence, so it is a modified version of
+that code rather than an independent implementation. Under GPL-3.0 section 14 a later
+version applies only when the program says so, and PyVantagePro does not, so the combined
+work can only be offered under version 3. The fork it came from, trooperthorn/PyVantagePro,
+is public, not private as the 2026-09-04 entries say; those entries are left as written.
+
+The previous `LICENSE` was an MIT text whose copyright line named the author of an
+unrelated project. It was copied as a template, most likely through
+trooperthorn/ha_int_emporia, a fork of magico13/ha-emporia-vue; none of that project's code
+is here, so the line is dropped rather than carried into `NOTICE.md`. Releases v2026.09.04.3 through v2026.12.07.1
+shipped the PyVantagePro-derived `protocol.py` under that MIT label; `CHANGELOG.md` records
+the correction.
+
+`NOTICE.md` lists every upstream source with its license, copyright notice, version, and
+derived paths: PyVantagePro (GPL-3.0), PyWeather (GPL-2.0 or later), MarcoGos/davis_vantage
+(MIT) and PyLink (BSD-style). The Davis logo images in `assets/` and `brand/` are carved out
+as Davis Instruments trademarks used only to identify the hardware. The Marketplace and HACS
+install only `custom_components/davis_vantage`, so that directory carries byte-identical
+copies of `LICENSE` and `NOTICE.md` and, under `licenses/`, the full MIT notice of
+MarcoGos/davis_vantage and the BSD notice of PyLink. The release zip packs every file in
+that directory, and `tests/test_release_artifacts.py` fails if a copy is missing from the
+zip or drifts from the root. The root `LICENSE` stays the unmodified GPL-3.0 text so GitHub
+detects it, because the HACS license check reads GitHub's detection.
+
+Rejected: GPL-3.0-or-later, which would offer `protocol.py` under GPL versions its authors
+never granted; and a clean-room rewrite of `protocol.py` to stay MIT.
+
 ## 2026-12-07: Marketplace metadata, README markers, and no ignored HACS checks
 
 The manifest lists `categories: ["weather_alerts"]` and `connectivity: ["network",
