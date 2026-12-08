@@ -5,3 +5,7 @@ __pycache__/
 *.egg-info/
 .venv/
 venv/
+
+# Vendor firmware and other Windows executables are not part of this integration.
+# Davis publishes its console firmware on its own site; see README.md.
+*.exe
