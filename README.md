@@ -47,6 +47,8 @@ Home Assistant 2026.12.0 or newer is required. Ensure your Davis console is runn
 | Weather Envoy Wireless | 3.88 |
 | Weather Envoy Cabled | 3.12 |
 
+Davis publishes the console and Envoy firmware installers, including 3.88, on its [Software/Firmware Updates](https://www.davisinstruments.com/pages/software-firmware-updates) page. This repository does not ship them, because they are Davis's own signed installers and Davis's page is where corrections and compatibility notes appear. Read the note beside each download before installing: the cabled and wireless installers are not interchangeable, and Davis warns that installing 3.88 on a console made before April 2006 loses the inside temperature, inside humidity, and barometer readings.
+
 ---
 
 <!-- ha-marketplace:exclude-start -->
