@@ -1,3 +1,28 @@
+# Davis Vantage Weather, a Home Assistant integration for Davis Vantage weather stations.
+#
+# Derived from PyVantagePro (https://github.com/LionelDarras/PyVantagePro), as
+# modified by Marco Gosselink (https://github.com/MarcoGos/PyVantagePro, v0.3.28):
+#   :copyright: Copyright 2012 Salem Harrache and contributors, see AUTHORS.
+#   Original Author: Patrick C. McGinty (pyweather@tuxcoder.com)
+# PyVantagePro is based on PyWeather (https://github.com/cmcginty/PyWeather):
+#   (c) 2010 Patrick C. McGinty <pyweather@tuxcoder.com>
+#   (c) 2005 Christopher Blunck <chris@wxnet.org>
+# NOTICE.md lists the AUTHORS file and the versions used.
+# Modified by trooperthorn, 2026.
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, version 3 of the License.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#
+# SPDX-License-Identifier: GPL-3.0-only
 """Davis Vantage serial wire protocol, implemented directly against serialx.
 
 Implements the Davis Vantage Pro/Pro2/Vue Serial Communication Reference

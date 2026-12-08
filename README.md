@@ -4,6 +4,7 @@
 [![GitHub Release](https://img.shields.io/github/v/release/trooperthorn/ha_int_davis?style=for-the-badge)](https://github.com/trooperthorn/ha_int_davis/releases)
 [![GitHub Activity](https://img.shields.io/github/commit-activity/m/trooperthorn/ha_int_davis?style=for-the-badge)](https://github.com/trooperthorn/ha_int_davis/commits/main)
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-orange.svg?style=for-the-badge)](https://github.com/hacs/integration)
+[![License: GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-blue.svg?style=for-the-badge)](LICENSE)
 <!-- ha-marketplace:exclude-end -->
 
 A feature-rich Home Assistant custom integration for Davis Vantage weather stations over a direct USB/serial connection, with advanced weather view support, LOOP2 protocol integration, and granular wind rose directions.
@@ -86,7 +87,7 @@ Each config entry owns one serialized transport worker. Polling, wake-up, action
 
 ## Console Communication
 
-This integration talks to the console directly over [`serialx`](https://github.com/puddly/serialx); it does not depend on any third-party Davis protocol library. Earlier releases used a private fork of `pyvantagepro` (which itself required `pyserial`); that dependency has been removed entirely, along with the IP/network (WeatherLink raw-TCP) transport it required for its own reasons. Serial/USB is now the only connection path.
+This integration talks to the console directly over [`serialx`](https://github.com/puddly/serialx); it does not depend on any third-party Davis protocol library. Earlier releases depended on a fork of PyVantagePro (which itself required `pyserial`); that dependency has been removed entirely, along with the IP/network (WeatherLink raw-TCP) transport it required for its own reasons. The protocol code in `protocol.py` is derived from PyVantagePro, which is why this integration is licensed under the GPL (see [Credits](#credits)). Serial/USB is now the only connection path.
 
 Every command in the Davis Serial Communication Reference Manual (Rev 2.6.1) that this integration uses is implemented and unit-tested against that manual: `LOOP`/`LPS` (LOOP2), `HILOWS`, `GETTIME`/`SETTIME`, `DMPAFT` archive downloads, `EEBRD`/`EEBWR`, `BAR=`, `TEST`, `WRD`, `RXTEST`, `RECEIVERS`, `CALED`/`CALFIX`, and more. The console/wind/temperature/rain/solar reporting path has been verified end to end against real Vantage Pro2 hardware, including a full disconnect-and-reconnect cycle. Two real discrepancies between the manual and actual console behavior were found and corrected in the process (documented in [`docs/decisions.md`](docs/decisions.md)); anywhere this integration's behavior had to diverge from the manual's literal text to match real hardware, that divergence is recorded there with the evidence.
 
@@ -143,6 +144,21 @@ Downloaded diagnostics omit the connection endpoint, credentials, raw EEPROM con
 Automated release gates run against the exact declared Home Assistant version and include pytest, ruff, mypy, hassfest, and HACS validation. CI success is automated evidence only; it is not live console qualification.
 
 Before calling a release hardware-qualified, validate LOOP1 and LOOP2 consoles, Home Assistant reboot, console power cycle, USB reassignment, port contention, and a 24-hour soak. Record the hardware/firmware, transport, Home Assistant version, and result for each run.
+
+---
+
+## Credits
+
+Copyright 2026 trooperthorn. This integration is licensed under the GNU General Public License, version 3 only (GPL-3.0-only); see [`LICENSE`](LICENSE). Copies of the license and of [`NOTICE.md`](NOTICE.md) are included in `custom_components/davis_vantage`, so every Marketplace or HACS install receives them.
+
+This integration builds on the work of others. [`NOTICE.md`](NOTICE.md) lists each source with its license, its copyright notice, and the files derived from it.
+
+* [PyVantagePro](https://github.com/LionelDarras/PyVantagePro) by Salem Harrache and contributors (GPL-3.0), with changes by [Marco Gosselink](https://github.com/MarcoGos/PyVantagePro), used through the fork [trooperthorn/PyVantagePro](https://github.com/trooperthorn/PyVantagePro). `protocol.py` is derived from it, which is why this integration is licensed under the GPL, version 3 only: PyVantagePro grants no later-version option.
+* [PyWeather](https://github.com/cmcginty/PyWeather) by Patrick C. McGinty and Christopher Blunck (GPL-2.0 or later). PyVantagePro is based on it, and its CRC table, record layouts and date decoding reached `protocol.py` that way.
+* [davis_vantage](https://github.com/MarcoGos/davis_vantage) by MarcoGos (MIT). This integration started from it: the client, entities, services, utilities, translations, icons, and logo images derive from it, and the hardware tables and footnotes in this README follow its README. Its full MIT notice ships in `custom_components/davis_vantage/licenses/MIT-davis_vantage.txt`.
+* [PyLink](https://github.com/LionelDarras/PyLink) by Salem Harrache and contributors (BSD-style license). The serial link class in `client.py` follows its interface, and its BSD notice ships in `custom_components/davis_vantage/licenses/BSD-PyLink.txt`.
+
+The Davis name and logo are trademarks of Davis Instruments. The logo images are included only to identify the supported hardware; they are not covered by the GPL, and no license here grants any right in the Davis trademarks.
 
 ---
 

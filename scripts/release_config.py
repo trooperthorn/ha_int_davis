@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Davis Vantage Weather, a Home Assistant integration for Davis Vantage weather stations.
+# Copyright 2026 trooperthorn
+# Licensed under the GNU General Public License, version 3 only. See LICENSE and NOTICE.md.
+# SPDX-License-Identifier: GPL-3.0-only
 """Shared reader for `.release.json`, the per-repository release description.
 
 `.release.json` lives in the repository root and is the single place a

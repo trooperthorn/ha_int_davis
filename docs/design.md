@@ -35,8 +35,9 @@ a configured but closed transport, so the link opens it explicitly; `verificatio
 does the same. Serial/USB is the only supported transport (see `decisions.md`).
 
 `protocol.py` is self-contained: it implements the wake-up/send/ACK handshake, CRC-16,
-every parser, and every documented command directly against the Davis manual, with no
-third-party base class. `DavisProtocolClient` (`protocol.py`) is the wire-protocol layer;
+every parser, and every documented command, with no third-party base class or runtime
+dependency. It is derived from PyVantagePro and was corrected and extended against the
+Davis manual; `NOTICE.md` lists the upstream sources. `DavisProtocolClient` (`protocol.py`) is the wire-protocol layer;
 `DavisVantageClient` (`client.py`) is the facade `coordinator.py`/`__init__.py`/
 `services.py`/`diagnostics.py` actually call, and it owns the transport lifecycle
 (reconnect, persistent-connection option, executor shutdown) on top of it. The client
