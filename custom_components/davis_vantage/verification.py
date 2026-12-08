@@ -1,3 +1,7 @@
+# Davis Vantage Weather, a Home Assistant integration for Davis Vantage weather stations.
+# Copyright 2026 trooperthorn
+# Licensed under the GNU General Public License, version 3 only. See LICENSE and NOTICE.md.
+# SPDX-License-Identifier: GPL-3.0-only
 """Connection verification and endpoint identity helpers for Davis consoles."""
 
 from __future__ import annotations

@@ -1,3 +1,24 @@
+# Davis Vantage Weather, a Home Assistant integration for Davis Vantage weather stations.
+#
+# Derived from davis_vantage (https://github.com/MarcoGos/davis_vantage):
+#   Copyright (c) 2026 MarcoGos
+#   Used under the MIT License; the full notice is in
+#   custom_components/davis_vantage/licenses/MIT-davis_vantage.txt.
+# Modified by trooperthorn, 2026.
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, version 3 of the License.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#
+# SPDX-License-Identifier: GPL-3.0-only
 set_davis_time:
   fields:
     entry_id: &entry_id
