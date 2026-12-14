@@ -82,6 +82,14 @@ _LOGGER = logging.getLogger(__name__)
 # The console or its link never answered, as opposed to answering with a bad reply.
 UNREACHABLE_ERRORS: tuple[type[Exception], ...] = (OSError, DavisNoDeviceError)
 
+# Fields the LOOP2 packet does not carry; a LOOP2 poll reads them from a LOOP1 packet.
+LOOP1_ONLY_FIELDS: tuple[str, ...] = (
+    "RainMonth", "RainYear",
+    "ForecastIcon", "ForecastRuleNo", "SunRise", "SunSet",
+    "BatteryStatus", "BatteryVolts",
+    "AlarmRain15min", "AlarmRainStormTotal", "AlarmOutHighTHSW",
+)
+
 
 class DavisSerialXLink:
     """Minimal link contract backed by serialx.serial_for_url()."""
@@ -389,6 +397,7 @@ class DavisVantageClient:
             if self._use_loop2:
                 _LOGGER.debug("Start get_current_data (LOOP 2 requested)")
                 data = self._protocol_client.get_current_data_loop2()
+                self._merge_loop1_only_fields(data)
             else:
                 _LOGGER.debug("Start get_current_data (LOOP 1)")
                 data = self._protocol_client.get_current_data()
@@ -434,6 +443,22 @@ class DavisVantageClient:
         self._last_readout_duration = (datetime.now() - start_readout).total_seconds()
 
         return data, archives, hilows
+
+    def _merge_loop1_only_fields(self, data: dict[str, Any]) -> None:
+        """Copy the fields LOOP2 does not carry from a LOOP1 packet into `data`."""
+        assert self._protocol_client is not None  # only called from get_current_data()
+        try:
+            loop1 = self._protocol_client.get_current_data()
+        except Exception as e:
+            _LOGGER.debug("Skipping LOOP1-only fields (non-fatal): %s", e)
+            return
+        raw = DataParser(loop1.raw_bytes, LoopDataParserRevB.LOOP_FORMAT)
+        data_info = dict(LoopDataParserRevB.LOOP_FORMAT)
+        for key in LOOP1_ONLY_FIELDS:
+            if self.is_incorrect_value(raw.get(key, 0), data_info.get(key, "")):
+                data[key] = None
+            else:
+                data[key] = loop1.get(key)
 
     async def async_get_current_data(self):
         """Get current date from weather station async."""
@@ -766,7 +791,7 @@ class DavisVantageClient:
                 data["WindDir"] = 0
                 data["WindDirRose"] = "n"
 
-        # Battery status, alarm bits and forecast icon are LOOP1-only; None in LOOP2 mode.
+        # Battery status and alarm bits are LOOP1-only; LOOP2 mode merges them in first.
         data["TransmitterBatteryStatus"] = data.get("BatteryStatus")
         data["ConsoleBatteryVoltage"] = data.get("BatteryVolts")
         data["FlashFloodAlarm"] = bool(data.get("AlarmRain15min"))

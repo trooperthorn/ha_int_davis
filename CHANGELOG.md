@@ -6,6 +6,15 @@ notes do not explain on their own.
 
 ## Unreleased
 
+### LOOP2 mode no longer leaves LOOP1-only sensors unknown
+
+With "Enable LOOP2 Protocol" on, which setup selects whenever the console supports it, Rain
+Month, Rain Year and Forecast Rule stayed unknown, the weather entity's forecast never
+showed the console's condition, sunrise and sunset and the battery sensors had no value, and
+the alarm binary sensors were always off. The LOOP2 packet does not carry those fields. A
+LOOP2 poll now also reads one LOOP1 packet and takes them from there. No option, entity or
+unique id changes.
+
 ### License corrected to GPL-3.0-only
 
 The project is now licensed under the GNU General Public License, version 3 only

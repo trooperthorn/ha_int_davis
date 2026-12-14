@@ -81,8 +81,9 @@ storm, day, 15-minute, hourly, 24-hour) are raw click counts, not pre-scaled inc
 "Rain-rate and rain-total scaling" below. LOOP2 carries console-computed dew point, heat
 index, wind chill, and THSW (Davis's apparent temperature), a rolling ten-minute gust and
 average, the direction of the ten-minute gust but no ten-minute average direction,
-RainLast15Min, and ETDay. It carries no alarm bits, battery status, forecast icon, or
-sunrise and sunset.
+RainLast15Min, and ETDay. It carries no alarm bits, battery status, forecast icon or rule,
+sunrise and sunset, or month and year rain totals; a LOOP2 poll reads those from a LOOP1
+packet (`LOOP1_ONLY_FIELDS` in `client.py`).
 
 ## Rain-rate and rain-total scaling
 
