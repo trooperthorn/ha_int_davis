@@ -513,3 +513,22 @@ cannot be converted to circular means after the fact.
 
 Rejected: leaving `measurement`, which keeps statistics that are wrong near north, and
 removing the state class, which drops long-term statistics entirely.
+
+## 2026-12-14: a LOOP2 poll also reads LOOP1 for the fields LOOP2 lacks
+
+With LOOP2 enabled, a poll sent only `LPS 2 1`. The LOOP2 packet has no month or year rain
+totals, forecast icon, forecast rule, sunrise and sunset, battery status and voltage, or
+alarm bits, so Rain Month, Rain Year and Forecast Rule stayed unknown, the weather entity's
+forecast was a constant `partlycloudy` fallback, and the alarm binary sensors were always
+off. Setup turns LOOP2 on whenever the console supports it, so this was the default
+behaviour. It was seen on a Vantage Pro2 (firmware 3.88) on 2026-12-14: polls succeeded
+every interval and the diagnostics dump held none of those keys.
+
+A LOOP2 poll now follows the LOOP2 read with one `LOOP 1` read and copies only the keys in
+`client.py`'s `LOOP1_ONLY_FIELDS` into the data, masking LOOP1 dash values on the way.
+Everything else still comes from LOOP2. A failed LOOP1 read is logged at debug level and
+the poll continues with the LOOP2 data.
+
+Rejected: `LPS 3 2`, which returns both packet types from one command but spaces them about
+two seconds apart, and turning LOOP2 off by default, which gives up the console's own dew
+point, heat index, wind chill and THSW and the 15-minute, hourly and 24-hour rain totals.
