@@ -9,6 +9,7 @@ import logging
 import struct
 import threading
 import time
+from datetime import datetime, time as dt_time
 from types import SimpleNamespace
 from unittest.mock import MagicMock, call, patch
 
@@ -31,6 +32,7 @@ from custom_components.davis_vantage.protocol import (
     DavisBadAckError,
     DavisBadCRCError,
     DavisNoDeviceError,
+    LoopDataParserRevB,
 )
 
 
@@ -639,4 +641,111 @@ class TestCurrentDataFailures:
 
         assert data["LastError"] == "Couldn't acquire data, no data received"
         assert client.last_exception is None
+        assert await client.async_close() is True
+
+
+def pack_loop1(**overrides) -> bytes:
+    """Build a syntactically valid 99-byte LOOP1 packet with given field overrides."""
+    fmt = LoopDataParserRevB.LOOP_FORMAT
+    values = []
+    for name, code in fmt:
+        if name in overrides:
+            values.append(overrides[name])
+        elif code.endswith("s"):
+            values.append(b"\x00" * int(code[:-1]))
+        else:
+            values.append(0)
+    return struct.pack("=" + "".join(code for _, code in fmt), *values)
+
+
+class TestLoop2PollMergesLoop1OnlyFields:
+    """LOOP2 has no month/year rain, forecast, sun times, battery or alarm fields."""
+
+    @staticmethod
+    def make_loop2_client(loop1) -> DavisVantageClient:
+        client = make_client(
+            hass=SimpleNamespace(config=SimpleNamespace(time_zone="UTC")), use_loop2=True
+        )
+        client._rain_collector = RAIN_COLLECTOR_IMPERIAL
+        protocol_client = client._protocol_client
+        protocol_client.get_current_data_loop2 = MagicMock(
+            return_value=LoopData2Parser(pack_loop2(RainDay=7))
+        )
+        protocol_client.get_current_data = MagicMock(side_effect=loop1)
+        protocol_client.get_hilows = MagicMock(side_effect=OSError("no hilows"))
+        return client
+
+    async def test_loop1_only_fields_reach_the_processed_data(self):
+        packet = pack_loop1(
+            RainMonth=123,
+            RainYear=4567,
+            ForecastIcon=6,
+            ForecastRuleNo=45,
+            SunRise=712,
+            SunSet=1655,
+            BatteryStatus=1,
+            BatteryVolts=800,
+            AlarmRain=0b10,
+        )
+        client = self.make_loop2_client([LoopDataParserRevB(packet, datetime.now())])
+
+        data = await client.async_get_current_data()
+
+        assert data["LastError"] == ""
+        assert data["RainDay"] == pytest.approx(0.07)
+        assert data["RainMonth"] == pytest.approx(1.23)
+        assert data["RainYear"] == pytest.approx(45.67)
+        assert data["ForecastIcon"] == 6
+        assert data["ForecastRuleNo"] == 45
+        assert data["SunRise"] == dt_time(7, 12)
+        assert data["SunSet"] == dt_time(16, 55)
+        assert data["TransmitterBatteryStatus"] == 1
+        assert data["ConsoleBatteryVoltage"] == pytest.approx(800 * 300 / 512 / 100)
+        assert data["FlashFloodAlarm"] is True
+        assert await client.async_close() is True
+
+    async def test_loop1_dash_values_are_masked(self):
+        packet = pack_loop1(RainYear=65535, ForecastIcon=255, ForecastRuleNo=45)
+        client = self.make_loop2_client([LoopDataParserRevB(packet, datetime.now())])
+
+        data = await client.async_get_current_data()
+
+        assert data["RainYear"] is None
+        assert data["ForecastIcon"] is None
+        assert data["ForecastRuleNo"] == 45
+        assert await client.async_close() is True
+
+    async def test_failed_loop1_read_keeps_the_loop2_data(self):
+        client = self.make_loop2_client(DavisBadCRCError("Invalid CRC in LOOP1 packet"))
+
+        data = await client.async_get_current_data()
+
+        assert data["LastError"] == ""
+        assert data["RainDay"] == pytest.approx(0.07)
+        assert data.get("RainMonth") is None
+        assert await client.async_close() is True
+
+    async def test_failed_loop1_read_keeps_the_last_loop1_values(self):
+        first = LoopDataParserRevB(
+            pack_loop1(RainMonth=123, BatteryVolts=800, AlarmRain=0b10), datetime.now()
+        )
+        cleared = LoopDataParserRevB(pack_loop1(RainMonth=124), datetime.now())
+        client = self.make_loop2_client(
+            [first, DavisBadCRCError("bad"), DavisBadCRCError("bad"), cleared]
+        )
+        # A fresh packet per poll: processing converts the values in place.
+        client._protocol_client.get_current_data_loop2.side_effect = (
+            lambda: LoopData2Parser(pack_loop2(RainDay=7))
+        )
+
+        for _ in range(3):
+            data = await client.async_get_current_data()
+            assert data["LastError"] == ""
+            assert data["FlashFloodAlarm"] is True
+            assert data["RainMonth"] == pytest.approx(1.23)
+            assert data["ConsoleBatteryVoltage"] == pytest.approx(800 * 300 / 512 / 100)
+
+        data = await client.async_get_current_data()
+        assert data["FlashFloodAlarm"] is False
+        assert data["RainMonth"] == pytest.approx(1.24)
         assert await client.async_close() is True
