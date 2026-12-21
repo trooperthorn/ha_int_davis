@@ -724,3 +724,28 @@ class TestLoop2PollMergesLoop1OnlyFields:
         assert data["RainDay"] == pytest.approx(0.07)
         assert data.get("RainMonth") is None
         assert await client.async_close() is True
+
+    async def test_failed_loop1_read_keeps_the_last_loop1_values(self):
+        first = LoopDataParserRevB(
+            pack_loop1(RainMonth=123, BatteryVolts=800, AlarmRain=0b10), datetime.now()
+        )
+        cleared = LoopDataParserRevB(pack_loop1(RainMonth=124), datetime.now())
+        client = self.make_loop2_client(
+            [first, DavisBadCRCError("bad"), DavisBadCRCError("bad"), cleared]
+        )
+        # A fresh packet per poll: processing converts the values in place.
+        client._protocol_client.get_current_data_loop2.side_effect = (
+            lambda: LoopData2Parser(pack_loop2(RainDay=7))
+        )
+
+        for _ in range(3):
+            data = await client.async_get_current_data()
+            assert data["LastError"] == ""
+            assert data["FlashFloodAlarm"] is True
+            assert data["RainMonth"] == pytest.approx(1.23)
+            assert data["ConsoleBatteryVoltage"] == pytest.approx(800 * 300 / 512 / 100)
+
+        data = await client.async_get_current_data()
+        assert data["FlashFloodAlarm"] is False
+        assert data["RainMonth"] == pytest.approx(1.24)
+        assert await client.async_close() is True

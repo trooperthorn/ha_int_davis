@@ -51,8 +51,9 @@ derived from or subclassing the LOOP1 parser. A module-level self-check
 every time the module is imported, so a future edit that miscounts an "Unused" field's
 size fails immediately at import time instead of silently shifting every field after it
 (see `protocol.md` and `decisions.md` for the LOOP2 bug this specifically guards against).
-LOOP2 carries no alarm bits, battery status, forecast icon, or sunrise and sunset, so
-those keys are filled with None to keep downstream lookups from raising. The parser
+LOOP2 carries no alarm bits, battery status, forecast icon or rule, sunrise and sunset, or
+month and year rain totals, so a LOOP2 poll also reads one LOOP1 packet and copies those
+fields from it (`LOOP1_ONLY_FIELDS`). If that read fails, the last good values stay. The parser
 format is selected by mode in `client.py`: parsing LOOP2 bytes with the LOOP1 layout
 would silently misread them and corrupt the invalid-value masking that follows. The raw
 bytes are attached as `_raw_bytes` for diagnostics.
@@ -71,8 +72,8 @@ rose to lowercase, and reports 0 and "n" for calm air with no direction. Battery
 and alarm bits come from `protocol.py`'s own LOOP1 parser, which calls
 `apply_loop1_alarm_bits` directly against the validated raw frame (no intermediate
 "alarm-safe" copy is needed now that the decoder is owned by this repository and already
-uses the correct LSB-first bit order); in LOOP2 mode those keys are None and the
-consumers already handle that. LOOP2 has no ten-minute average direction, only the gust
+uses the correct LSB-first bit order); in LOOP2 mode they come from the extra LOOP1 packet
+described above. LOOP2 has no ten-minute average direction, only the gust
 direction, so that is exposed as `WindGustDir` rather than mislabeled as an average.
 
 `_read_exact` (`verification.py`) sleeps ten milliseconds on an empty read so a

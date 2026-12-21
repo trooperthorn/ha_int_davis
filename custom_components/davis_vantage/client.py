@@ -223,6 +223,7 @@ class DavisVantageClient:
         self._rain_collector = ""
         self._last_data = {}  # type: ignore
         self._last_raw_data = {}  # type: ignore
+        self._last_loop1_fields: dict[str, Any] = {}
         self._last_raw_hilows = {}  # type: ignore
         self._persistent_connection = persistent_connection
         self._use_loop2 = use_loop2
@@ -445,12 +446,16 @@ class DavisVantageClient:
         return data, archives, hilows
 
     def _merge_loop1_only_fields(self, data: dict[str, Any]) -> None:
-        """Copy the fields LOOP2 does not carry from a LOOP1 packet into `data`."""
+        """Copy the fields LOOP2 does not carry from a LOOP1 packet into `data`.
+
+        A failed read reuses the last good values, so an active alarm does not drop to off.
+        """
         assert self._protocol_client is not None  # only called from get_current_data()
         try:
             loop1 = self._protocol_client.get_current_data()
         except Exception as e:
-            _LOGGER.debug("Skipping LOOP1-only fields (non-fatal): %s", e)
+            _LOGGER.debug("Keeping the last LOOP1-only fields (non-fatal): %s", e)
+            data.update(self._last_loop1_fields)
             return
         raw = DataParser(loop1.raw_bytes, LoopDataParserRevB.LOOP_FORMAT)
         data_info = dict(LoopDataParserRevB.LOOP_FORMAT)
@@ -459,6 +464,7 @@ class DavisVantageClient:
                 data[key] = None
             else:
                 data[key] = loop1.get(key)
+        self._last_loop1_fields = {key: data[key] for key in LOOP1_ONLY_FIELDS}
 
     async def async_get_current_data(self):
         """Get current date from weather station async."""

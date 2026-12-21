@@ -526,8 +526,10 @@ every interval and the diagnostics dump held none of those keys.
 
 A LOOP2 poll now follows the LOOP2 read with one `LOOP 1` read and copies only the keys in
 `client.py`'s `LOOP1_ONLY_FIELDS` into the data, masking LOOP1 dash values on the way.
-Everything else still comes from LOOP2. A failed LOOP1 read is logged at debug level and
-the poll continues with the LOOP2 data.
+Everything else still comes from LOOP2. A failed LOOP1 read is logged at debug level, the
+poll continues with the LOOP2 data, and the LOOP1-only fields keep their last good values:
+without that, one bad read turned an active alarm off for a poll and could trigger an
+automation twice. Before the first good read they have no value and the alarms read off.
 
 Rejected: `LPS 3 2`, which returns both packet types from one command but spaces them about
 two seconds apart, and turning LOOP2 off by default, which gives up the console's own dew
