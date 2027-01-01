@@ -5,4 +5,4 @@ mypy==2.5.0
 ruff==0.17.8
 serialx==1.15.1
 aiousbwatcher==1.1.2
-aiohasupervisor==0.11.0
+aiohasupervisor==0.12.0
