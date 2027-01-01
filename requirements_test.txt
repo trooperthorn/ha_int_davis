@@ -1,6 +1,4 @@
-pytest-homeassistant==2026.12.3
-# habluetooth 10 removed recover_adapter, which this harness patches in every test.
-habluetooth==9.0.0
+pytest-homeassistant==2026.12.4
 mypy==2.5.0
 ruff==0.17.8
 serialx==1.15.1
