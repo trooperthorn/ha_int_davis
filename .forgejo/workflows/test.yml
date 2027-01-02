@@ -1,0 +1,50 @@
+# Lint, type check, and the pytest suite; release.yml calls this workflow so
+# the same jobs gate every release.
+name: Test
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its outdated run. Every other run gets its
+# own group. The name is literal because github.workflow names the caller when
+# release.yml reuses a workflow.
+concurrency:
+  group: test-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  pytest:
+    name: pytest (Python 3.14)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: https://github.com/actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements_test.txt
+      # The harness pin (pytest-homeassistant 2026.12.4) itself pins core
+      # 2026.12.4; the assert proves a harness bump did not silently move the
+      # core, and that Python meets the 3.14.2 floor core 2026.12 requires.
+      - name: Install the test harness
+        run: pip install -r requirements_test.txt
+      - name: Verify runtime versions
+        run: |
+          python -c "from importlib.metadata import version; import sys; assert version('homeassistant') == '2026.12.4'; assert sys.version_info >= (3, 14, 2)"
+          python -c "from importlib.metadata import version; assert version('serialx') == '1.15.1'"
+      - name: Lint
+        run: ruff check custom_components/davis_vantage tests scripts
+      - name: Type check
+        run: mypy --python-version 3.14 custom_components/davis_vantage/
+      - name: Run the suite
+        run: pytest tests/ -v
+      - name: Validate the release version fields
+        run: python3 scripts/build_release_artifacts.py --validate-only
